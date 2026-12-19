@@ -1,5 +1,5 @@
-const CACHE = "xarajatlar-v5";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+const CACHE = "xarajatlar-v6";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./firebase-config.js"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));

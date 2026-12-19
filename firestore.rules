@@ -1,0 +1,28 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function ownsAccount(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow read, create, update, delete: if ownsAccount(userId);
+
+      match /expenses/{expenseId} {
+        allow read, delete: if ownsAccount(userId);
+        allow create, update: if ownsAccount(userId)
+          && request.resource.data.keys().hasOnly(['name', 'amount', 'date', 'category'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 120
+          && request.resource.data.amount is number
+          && request.resource.data.amount > 0
+          && request.resource.data.date is string
+          && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.category is string
+          && request.resource.data.category.size() <= 40;
+      }
+    }
+  }
+}

@@ -32,6 +32,7 @@
       --nav-bg: rgba(31, 41, 55, 0.97);
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -266,10 +267,109 @@
     :root[data-theme="dark"] .nav-item.active { background: #374151; }
     .nav-item.active svg { color: var(--primary); }
     .nav-item:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; }
+    .auth-gate {
+      display: grid;
+      min-height: 100svh;
+      place-items: center;
+      padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+    }
+    .auth-card {
+      width: min(100%, 440px);
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: var(--card);
+      box-shadow: 0 12px 32px rgba(35, 55, 90, 0.10);
+    }
+    .auth-card h1 { margin: 0 0 8px; }
+    .auth-description, .auth-help { color: var(--muted); line-height: 1.5; }
+    .auth-description { margin: 0 0 20px; }
+    .auth-help { margin: 14px 0 0; font-size: 13px; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .auth-tabs button {
+      min-height: 42px;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      box-shadow: none;
+      font-size: 14px;
+    }
+    .auth-tabs button.active { background: var(--primary); color: #fff; }
+    .auth-field { margin-top: 16px; }
+    .auth-field label { margin: 0 0 6px; font-size: 14px; }
+    .phone-input { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; }
+    .phone-prefix {
+      display: grid;
+      min-height: 48px;
+      place-items: center;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+      font-weight: 750;
+    }
+    .phone-input input { min-width: 0; }
+    .auth-submit { margin-top: 18px; }
+    .auth-message { min-height: 20px; margin: 12px 0 0; font-size: 14px; }
+    .auth-message.error { color: var(--danger); }
+    .auth-setup {
+      padding: 14px;
+      border-radius: 12px;
+      background: #fff7ed;
+      color: #9a3412;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .auth-setup a { color: inherit; font-weight: 750; }
+    #recaptcha-container { margin-top: 12px; }
+    .logout-note { color: var(--muted); font-size: 12px; }
   </style>
 </head>
 <body>
-  <main class="app">
+  <section class="auth-gate" id="authGate">
+    <div class="auth-card">
+      <h1>Xarajatlarim</h1>
+      <p class="auth-description">Telefon raqamingiz orqali ro‘yxatdan o‘ting yoki akkauntingizga kiring.</p>
+      <div class="auth-setup" id="firebaseSetup">
+        Firebase hali sozlanmagan. SMS orqali kirishni yoqish uchun loyiha konfiguratsiyasini qo‘shish kerak.
+        <a href="FIREBASE_SETUP.md">Sozlash yo‘riqnomasi</a>
+      </div>
+      <div id="authFlow" hidden>
+        <div class="auth-tabs" role="tablist" aria-label="Kirish turi">
+          <button type="button" class="active" data-auth-mode="login" role="tab" aria-selected="true">Kirish</button>
+          <button type="button" data-auth-mode="register" role="tab" aria-selected="false">Ro‘yxatdan o‘tish</button>
+        </div>
+        <div id="phoneStep">
+          <div class="auth-field" id="registerNameField" hidden>
+            <label for="registerName">Ismingiz</label>
+            <input id="registerName" type="text" maxlength="40" autocomplete="name" placeholder="Ismingiz">
+          </div>
+          <div class="auth-field">
+            <label for="phoneNumber">O‘zbekiston telefon raqami</label>
+            <div class="phone-input">
+              <span class="phone-prefix">+998</span>
+              <input id="phoneNumber" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="90 123 45 67">
+            </div>
+          </div>
+          <button class="auth-submit" id="sendCodeButton" type="button">SMS kod yuborish</button>
+        </div>
+        <div id="codeStep" hidden>
+          <div class="auth-field">
+            <label for="smsCode">SMS orqali kelgan kod</label>
+            <input id="smsCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 xonali kod">
+          </div>
+          <button class="auth-submit" id="verifyCodeButton" type="button">Tasdiqlash va kirish</button>
+          <button class="secondary-button" id="changePhoneButton" type="button">Raqamni o‘zgartirish</button>
+        </div>
+        <div id="recaptcha-container"></div>
+        <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
+        <p class="auth-help">Yangi raqam bilan ro‘yxatdan o‘tiladi; mavjud raqam bilan akkaunt ochiladi. SMS tasdiqlashni Google Firebase bajaradi.</p>
+      </div>
+    </div>
+  </section>
+
+  <main class="app" id="mainApp" hidden>
+    <div class="auth-message" id="syncStatus" role="status" hidden></div>
     <section class="screen active" id="homeScreen">
       <div class="install-banner" id="installBanner">
         <span>Sahifani ilova kabi qo‘shing</span>
@@ -351,7 +451,7 @@
           </div>
           <div>
             <strong id="accountName">Shaxsiy hisob</strong>
-            <div class="account-note">Ma’lumotlar faqat shu qurilmada saqlanadi</div>
+            <div class="account-note" id="accountPhone">Telefon tasdiqlangan</div>
           </div>
         </div>
         <input id="avatarFile" type="file" accept="image/*" hidden>
@@ -400,7 +500,7 @@
     </section>
   </main>
 
-  <nav class="bottom-nav" aria-label="Asosiy navigatsiya">
+  <nav class="bottom-nav" id="bottomNav" aria-label="Asosiy navigatsiya" hidden>
     <button class="nav-item active" type="button" data-nav="home" aria-label="Bosh sahifa" aria-current="page">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 2.8 10.4a1 1 0 0 0 .6 1.8H5v7a2 2 0 0 0 2 2h3.2v-6.1a1.8 1.8 0 0 1 3.6 0v6.1H17a2 2 0 0 0 2-2v-7h1.6a1 1 0 0 0 .6-1.8L12 3Z"/></svg>
     </button>
@@ -418,7 +518,31 @@
     </button>
   </nav>
 
-  <script>
+  <script type="module">
+    import { firebaseConfig, isFirebaseConfigured } from "./firebase-config.js";
+
+    const authGate = document.querySelector("#authGate");
+    const firebaseSetup = document.querySelector("#firebaseSetup");
+    const authFlow = document.querySelector("#authFlow");
+    const mainApp = document.querySelector("#mainApp");
+    const bottomNav = document.querySelector("#bottomNav");
+
+    if (!isFirebaseConfigured) {
+      authFlow.hidden = true;
+    } else {
+      try {
+        const [appSdk, authSdk, firestoreSdk] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js")
+        ]);
+        const firebaseApp = appSdk.initializeApp(firebaseConfig);
+        const auth = authSdk.getAuth(firebaseApp);
+        const firestore = firestoreSdk.getFirestore(firebaseApp);
+
+        firebaseSetup.hidden = true;
+        authFlow.hidden = false;
+
     const icons = {
       "Ovqat": "🍔",
       "Transport": "🚕",
@@ -439,18 +563,22 @@
     const settingsStorageKey = "xarajatlar-settings";
     const defaultProfile = { name: "Shaxsiy hisob", avatar: "" };
     const defaultSettings = { theme: "light", currency: "UZS" };
+    let currentUser = null;
+    let expenses = [];
+    let profile = { ...defaultProfile };
+    let settings = { ...defaultSettings };
+    let pendingRegistrationName = "";
+    let currentPhoneNumber = "";
+    let confirmationResult = null;
+    let recaptchaVerifier = null;
+    let stopExpenseListener = null;
+    let stopProfileListener = null;
+    let authMode = "login";
 
     const now = new Date();
     const localDate = now.toISOString().slice(0, 10);
     monthInput.value = localDate.slice(0, 7);
     dateInput.value = localDate;
-
-    let expenses = [];
-    try {
-      expenses = JSON.parse(localStorage.getItem("xarajatlar")) || [];
-    } catch {
-      expenses = [];
-    }
 
     function readStoredObject(key, fallback) {
       try {
@@ -461,27 +589,11 @@
       }
     }
 
-    let profile = { ...defaultProfile, ...readStoredObject(profileStorageKey, {}) };
-    if (typeof profile.name !== "string") profile.name = defaultProfile.name;
-    if (typeof profile.avatar !== "string") profile.avatar = "";
-
-    let settings = { ...defaultSettings, ...readStoredObject(settingsStorageKey, {}) };
-    if (!["light", "dark"].includes(settings.theme)) settings.theme = defaultSettings.theme;
-    if (!["UZS", "USD", "EUR"].includes(settings.currency)) settings.currency = defaultSettings.currency;
-
     function formatMoney(value) {
       const amount = new Intl.NumberFormat("uz-UZ", {
         maximumFractionDigits: settings.currency === "UZS" ? 0 : 2
       }).format(value);
       return settings.currency === "UZS" ? amount + " so'm" : amount + " " + settings.currency;
-    }
-
-    function save() {
-      localStorage.setItem("xarajatlar", JSON.stringify(expenses));
-    }
-
-    function saveProfile() {
-      localStorage.setItem(profileStorageKey, JSON.stringify(profile));
     }
 
     function applySettings() {
@@ -495,10 +607,193 @@
       amountInput.step = settings.currency === "UZS" ? "1" : "0.01";
     }
 
-    function saveSettings() {
-      localStorage.setItem(settingsStorageKey, JSON.stringify(settings));
+    function userDocumentRef(userId = currentUser.uid) {
+      return firestoreSdk.doc(firestore, "users", userId);
+    }
+
+    function expensesCollectionRef(userId = currentUser.uid) {
+      return firestoreSdk.collection(firestore, "users", userId, "expenses");
+    }
+
+    function showAuthMessage(message, isError = false) {
+      const element = document.querySelector("#authMessage");
+      element.textContent = message;
+      element.classList.toggle("error", isError);
+    }
+
+    function showSyncMessage(message, isError = false) {
+      const element = document.querySelector("#syncStatus");
+      element.textContent = message;
+      element.classList.toggle("error", isError);
+      element.hidden = !message;
+    }
+
+    function authErrorText(error) {
+      const messages = {
+        "auth/invalid-phone-number": "Telefon raqami noto‘g‘ri. +998 dan keyingi 9 raqamni tekshiring.",
+        "auth/invalid-verification-code": "SMS kodi noto‘g‘ri. Qayta tekshirib kiriting.",
+        "auth/code-expired": "SMS kodi eskirgan. Yangi kod so‘rang.",
+        "auth/too-many-requests": "Urinishlar ko‘payib ketdi. Biroz kutib qayta urinib ko‘ring.",
+        "auth/quota-exceeded": "SMS yuborish limiti tugadi. Firebase sozlamalarini tekshiring.",
+        "auth/operation-not-allowed": "Firebase Console’da Phone sign-in usulini yoqing.",
+        "auth/captcha-check-failed": "reCAPTCHA tasdiqlanmadi. Qayta urinib ko‘ring.",
+        "auth/app-not-authorized": "GitHub Pages domeni Firebase Authorized domains ro‘yxatiga qo‘shilmagan.",
+        "auth/network-request-failed": "Tarmoq bilan ulanib bo‘lmadi. Internetni tekshiring."
+      };
+      return messages[error.code] || `Kirishda xatolik yuz berdi (${error.code || "noma’lum"}).`;
+    }
+
+    function normalizeSettings(value) {
+      return {
+        theme: ["light", "dark"].includes(value?.theme) ? value.theme : defaultSettings.theme,
+        currency: ["UZS", "USD", "EUR"].includes(value?.currency)
+          ? value.currency
+          : defaultSettings.currency
+      };
+    }
+
+    async function saveProfile() {
+      if (!currentUser) throw new Error("Avval akkauntga kiring.");
+      await firestoreSdk.setDoc(userDocumentRef(), {
+        name: profile.name,
+        avatar: profile.avatar,
+        phoneNumber: currentUser.phoneNumber || profile.phoneNumber || "",
+        updatedAt: firestoreSdk.serverTimestamp()
+      }, { merge: true });
+    }
+
+    async function saveSettings() {
+      if (!currentUser) throw new Error("Avval akkauntga kiring.");
+      await firestoreSdk.setDoc(userDocumentRef(), {
+        theme: settings.theme,
+        currency: settings.currency,
+        updatedAt: firestoreSdk.serverTimestamp()
+      }, { merge: true });
+    }
+
+    async function migrateLegacyExpenses(user) {
+      const migrationKey = "xarajatlar-cloud-migration";
+      if (localStorage.getItem(migrationKey)) return;
+
+      let legacyExpenses = [];
+      try {
+        const saved = JSON.parse(localStorage.getItem("xarajatlar") || "[]");
+        if (Array.isArray(saved)) legacyExpenses = saved;
+      } catch {
+        legacyExpenses = [];
+      }
+
+      const validExpenses = legacyExpenses.filter(item =>
+        item &&
+        typeof item.name === "string" &&
+        item.name.trim().length > 0 &&
+        Number.isFinite(Number(item.amount)) &&
+        Number(item.amount) > 0 &&
+        typeof item.date === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(item.date) &&
+        typeof item.category === "string"
+      );
+
+      if (validExpenses.length > 0 && confirm(
+        `${validExpenses.length} ta eski xarajat topildi. Ularni ushbu telefon raqamiga tegishli akkauntga ko‘chirasizmi?`
+      )) {
+        const collectionRef = expensesCollectionRef(user.uid);
+        for (let offset = 0; offset < validExpenses.length; offset += 400) {
+          const batch = firestoreSdk.writeBatch(firestore);
+          validExpenses.slice(offset, offset + 400).forEach(item => {
+            const expenseRef = typeof item.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(item.id)
+              ? firestoreSdk.doc(collectionRef, item.id)
+              : firestoreSdk.doc(collectionRef);
+            batch.set(expenseRef, {
+              name: item.name.trim().slice(0, 120),
+              amount: Number(item.amount),
+              date: item.date,
+              category: item.category.slice(0, 40)
+            });
+          });
+          await batch.commit();
+        }
+        localStorage.removeItem("xarajatlar");
+      }
+
+      localStorage.removeItem(profileStorageKey);
+      localStorage.removeItem(settingsStorageKey);
+      localStorage.setItem(migrationKey, user.uid);
+    }
+
+    function startCloudListeners(user) {
+      stopExpenseListener?.();
+      stopProfileListener?.();
+      stopProfileListener = firestoreSdk.onSnapshot(userDocumentRef(user.uid), snapshot => {
+        if (!snapshot.exists()) return;
+        const data = snapshot.data();
+        profile = {
+          name: typeof data.name === "string" ? data.name : defaultProfile.name,
+          avatar: typeof data.avatar === "string" ? data.avatar : "",
+          phoneNumber: user.phoneNumber || ""
+        };
+        settings = normalizeSettings(data);
+        applySettings();
+        render();
+      }, error => {
+        showSyncMessage("Akkaunt sozlamalarini sinxronlab bo‘lmadi. Internet va Firestore qoidalarini tekshiring.", true);
+        console.error("Profile sync failed:", error);
+      });
+
+      stopExpenseListener = firestoreSdk.onSnapshot(expensesCollectionRef(user.uid), snapshot => {
+        expenses = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+        showSyncMessage("");
+        render();
+      }, error => {
+        showSyncMessage("Xarajatlarni yuklab bo‘lmadi. Firestore qoidalarini sozlash kerak bo‘lishi mumkin.", true);
+        console.error("Expense sync failed:", error);
+      });
+    }
+
+    async function loadCloudAccount(user) {
+      currentUser = user;
+      const ref = userDocumentRef(user.uid);
+      const snapshot = await firestoreSdk.getDoc(ref);
+      if (snapshot.exists()) {
+        const data = snapshot.data();
+        profile = {
+          name: typeof data.name === "string" ? data.name : defaultProfile.name,
+          avatar: typeof data.avatar === "string" ? data.avatar : "",
+          phoneNumber: user.phoneNumber || ""
+        };
+        settings = normalizeSettings(data);
+      } else {
+        const legacyProfile = readStoredObject(profileStorageKey, {});
+        settings = normalizeSettings(readStoredObject(settingsStorageKey, defaultSettings));
+        const legacyName = typeof legacyProfile.name === "string" && legacyProfile.name.trim()
+          ? legacyProfile.name.trim().slice(0, 40)
+          : "";
+        const legacyAvatar = typeof legacyProfile.avatar === "string" &&
+          legacyProfile.avatar.startsWith("data:image/") &&
+          legacyProfile.avatar.length <= 700000
+          ? legacyProfile.avatar
+          : "";
+        profile = {
+          name: pendingRegistrationName || legacyName || user.phoneNumber || defaultProfile.name,
+          avatar: legacyAvatar,
+          phoneNumber: user.phoneNumber || ""
+        };
+        await firestoreSdk.setDoc(ref, {
+          ...profile,
+          ...settings,
+          createdAt: firestoreSdk.serverTimestamp()
+        });
+      }
+
       applySettings();
+      await migrateLegacyExpenses(user);
+      document.querySelector("#accountPhone").textContent = user.phoneNumber || "Telefon tasdiqlangan";
+      mainApp.hidden = false;
+      bottomNav.hidden = false;
+      authGate.hidden = true;
+      showSyncMessage("");
       render();
+      startCloudListeners(user);
     }
 
     function renderExpenseItems(items) {
@@ -575,7 +870,7 @@
       return element.innerHTML;
     }
 
-    function addExpense() {
+    async function addExpense() {
       const name = nameInput.value.trim();
       const amount = Number(amountInput.value);
       const date = dateInput.value;
@@ -595,24 +890,33 @@
         return;
       }
 
-      expenses.push({
-        id: globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : String(Date.now()),
-        name,
-        amount,
-        date,
-        category: categoryInput.value
-      });
-      save();
-      monthInput.value = date.slice(0, 7);
-      nameInput.value = "";
-      amountInput.value = "";
-      render();
+      const addButton = document.querySelector("#addButton");
+      addButton.disabled = true;
+      try {
+        await firestoreSdk.setDoc(firestoreSdk.doc(expensesCollectionRef()), {
+          name,
+          amount,
+          date,
+          category: categoryInput.value
+        });
+        monthInput.value = date.slice(0, 7);
+        nameInput.value = "";
+        amountInput.value = "";
+      } catch (error) {
+        alert("Xarajatni bulutga saqlab bo‘lmadi. Internet va Firestore qoidalarini tekshiring.");
+        console.error("Expense save failed:", error);
+      } finally {
+        addButton.disabled = false;
+      }
     }
 
-    window.removeExpense = function(id) {
-      expenses = expenses.filter(item => item.id !== id);
-      save();
-      render();
+    window.removeExpense = async function(id) {
+      try {
+        await firestoreSdk.deleteDoc(firestoreSdk.doc(expensesCollectionRef(), id));
+      } catch (error) {
+        alert("Xarajatni o‘chirib bo‘lmadi. Internet va Firestore qoidalarini tekshiring.");
+        console.error("Expense delete failed:", error);
+      }
     };
 
     function setActiveScreen(destination) {
@@ -629,7 +933,7 @@
       window.scrollTo({ top: 0, behavior: "auto" });
     }
 
-    function saveProfileName() {
+    async function saveProfileName() {
       const name = document.querySelector("#profileName").value.trim();
       if (!name) {
         alert("Ismni kiriting");
@@ -640,7 +944,7 @@
       const previousName = profile.name;
       profile.name = name;
       try {
-        saveProfile();
+        await saveProfile();
         document.querySelector("#profileName").dataset.dirty = "false";
         render();
       } catch {
@@ -665,7 +969,7 @@
       reader.onload = () => {
         const image = new Image();
         image.onerror = () => alert("Bu rasm faylini ochib bo‘lmadi.");
-        image.onload = () => {
+        image.onload = async () => {
           const scale = Math.min(1, 256 / Math.max(image.width, image.height));
           const canvas = document.createElement("canvas");
           canvas.width = Math.max(1, Math.round(image.width * scale));
@@ -679,8 +983,13 @@
 
           const previousAvatar = profile.avatar;
           profile.avatar = canvas.toDataURL("image/jpeg", 0.82);
+          if (profile.avatar.length > 700000) {
+            profile.avatar = previousAvatar;
+            alert("Rasm hajmi juda katta. Kichikroq rasmni tanlang.");
+            return;
+          }
           try {
-            saveProfile();
+            await saveProfile();
             render();
           } catch {
             profile.avatar = previousAvatar;
@@ -709,63 +1018,68 @@
       saveAvatar(event.target.files[0]);
       event.target.value = "";
     });
-    document.querySelector("#themeSetting").addEventListener("change", event => {
+    document.querySelector("#themeSetting").addEventListener("change", async event => {
       const previousTheme = settings.theme;
       settings.theme = event.target.value;
       try {
-        saveSettings();
+        await saveSettings();
       } catch {
         settings.theme = previousTheme;
         applySettings();
-        alert("Mavzu sozlamasini saqlab bo‘lmadi.");
+        alert("Mavzuni akkauntga saqlab bo‘lmadi. Internet va Firestore qoidalarini tekshiring.");
       }
     });
-    document.querySelector("#currencySetting").addEventListener("change", event => {
+    document.querySelector("#currencySetting").addEventListener("change", async event => {
       const previousCurrency = settings.currency;
       settings.currency = event.target.value;
       try {
-        saveSettings();
+        await saveSettings();
       } catch {
         settings.currency = previousCurrency;
         applySettings();
-        alert("Valyuta sozlamasini saqlab bo‘lmadi.");
+        alert("Valyutani akkauntga saqlab bo‘lmadi. Internet va Firestore qoidalarini tekshiring.");
       }
     });
-    document.querySelector("#logoutButton").addEventListener("click", () => {
+    document.querySelector("#logoutButton").addEventListener("click", async () => {
       const shouldLogout = confirm(
-        "Profil nomi va rasmi shu qurilmadan o‘chiriladi. Xarajatlaringiz saqlanib qoladi. Davom etasizmi?"
+        "Akkauntdan chiqasizmi? Xarajatlaringiz bulutda saqlanib qoladi va qayta kirganda tiklanadi."
       );
       if (!shouldLogout) return;
 
       try {
-        localStorage.removeItem(profileStorageKey);
-        profile = { ...defaultProfile };
-        document.querySelector("#profileName").dataset.dirty = "false";
-        render();
-        setActiveScreen("home");
-      } catch {
+        await authSdk.signOut(auth);
+      } catch (error) {
         alert("Akkauntdan chiqib bo‘lmadi. Qaytadan urinib ko‘ring.");
+        console.error("Sign out failed:", error);
       }
     });
-    document.querySelector("#deleteAccountButton").addEventListener("click", () => {
+    document.querySelector("#deleteAccountButton").addEventListener("click", async () => {
       const shouldDelete = confirm(
-        "Akkaunt profili va barcha xarajatlar ushbu qurilmadan butunlay o‘chadi. Bu amalni qaytarib bo‘lmaydi. Davom etasizmi?"
+        "Akkaunt profili va barcha bulutdagi xarajatlar butunlay o‘chadi. Bu amalni qaytarib bo‘lmaydi. Davom etasizmi?"
       );
       if (!shouldDelete) return;
 
+      const lastSignIn = Date.parse(currentUser.metadata.lastSignInTime || "");
+      if (!Number.isFinite(lastSignIn) || Date.now() - lastSignIn > 3 * 60 * 1000) {
+        alert("Xavfsizlik uchun akkauntni o‘chirishdan oldin chiqib, SMS kod bilan qayta kiring.");
+        return;
+      }
+
       try {
-        localStorage.removeItem("xarajatlar");
-        localStorage.removeItem(profileStorageKey);
-        localStorage.removeItem(settingsStorageKey);
-        expenses = [];
-        profile = { ...defaultProfile };
-        settings = { ...defaultSettings };
-        document.querySelector("#profileName").dataset.dirty = "false";
-        applySettings();
-        render();
-        setActiveScreen("home");
-      } catch {
-        alert("Ma’lumotlarni o‘chirib bo‘lmadi. Qaytadan urinib ko‘ring.");
+        const collectionRef = expensesCollectionRef();
+        const snapshot = await firestoreSdk.getDocs(collectionRef);
+        for (let offset = 0; offset < snapshot.docs.length; offset += 400) {
+          const batch = firestoreSdk.writeBatch(firestore);
+          snapshot.docs.slice(offset, offset + 400).forEach(item => batch.delete(item.ref));
+          await batch.commit();
+        }
+        await firestoreSdk.deleteDoc(userDocumentRef());
+        await authSdk.deleteUser(currentUser);
+      } catch (error) {
+        alert(error.code === "auth/requires-recent-login"
+          ? "Xavfsizlik tekshiruvi eskirdi. Qayta SMS bilan kirib, akkauntni o‘chirishni takrorlang."
+          : "Akkauntni o‘chirib bo‘lmadi. Internet va Firestore qoidalarini tekshiring.");
+        console.error("Account deletion failed:", error);
       }
     });
 
@@ -780,6 +1094,156 @@
           searchInput.focus({ preventScroll: true });
         }
       });
+    });
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.querySelectorAll("[data-auth-mode]").forEach(button => {
+        const selected = button.dataset.authMode === mode;
+        button.classList.toggle("active", selected);
+        button.setAttribute("aria-selected", String(selected));
+      });
+      document.querySelector("#registerNameField").hidden = mode !== "register";
+      showAuthMessage("");
+    }
+
+    function resetRecaptcha() {
+      if (recaptchaVerifier) {
+        recaptchaVerifier.clear();
+        recaptchaVerifier = null;
+      }
+      document.querySelector("#recaptcha-container").replaceChildren();
+    }
+
+    function getUzbekPhoneNumber() {
+      let digits = document.querySelector("#phoneNumber").value.replace(/\D/g, "");
+      if (digits.startsWith("998") && digits.length === 12) digits = digits.slice(3);
+      if (digits.startsWith("0") && digits.length === 10) digits = digits.slice(1);
+      if (!/^\d{9}$/.test(digits)) {
+        throw new Error("Telefon raqami +998 dan keyin 9 ta raqamdan iborat bo‘lishi kerak.");
+      }
+      return "+998" + digits;
+    }
+
+    document.querySelectorAll("[data-auth-mode]").forEach(button => {
+      button.addEventListener("click", () => setAuthMode(button.dataset.authMode));
+    });
+
+    document.querySelector("#sendCodeButton").addEventListener("click", async () => {
+      const sendButton = document.querySelector("#sendCodeButton");
+      try {
+        currentPhoneNumber = getUzbekPhoneNumber();
+        pendingRegistrationName = authMode === "register"
+          ? document.querySelector("#registerName").value.trim()
+          : "";
+        if (authMode === "register" && !pendingRegistrationName) {
+          throw new Error("Ro‘yxatdan o‘tish uchun ismingizni kiriting.");
+        }
+
+        sendButton.disabled = true;
+        showAuthMessage("SMS yuborilmoqda...");
+        if (!recaptchaVerifier) {
+          recaptchaVerifier = new authSdk.RecaptchaVerifier(auth, "recaptcha-container", {
+            size: "invisible"
+          });
+        }
+        confirmationResult = await authSdk.signInWithPhoneNumber(
+          auth,
+          currentPhoneNumber,
+          recaptchaVerifier
+        );
+        document.querySelector("#phoneStep").hidden = true;
+        document.querySelector("#codeStep").hidden = false;
+        document.querySelectorAll("[data-auth-mode]").forEach(button => {
+          button.disabled = true;
+        });
+        document.querySelector("#smsCode").focus();
+        showAuthMessage(`${currentPhoneNumber} raqamiga tasdiqlash kodi yuborildi.`);
+      } catch (error) {
+        showAuthMessage(error.code ? authErrorText(error) : error.message, true);
+        if (error.code) {
+          console.error("SMS sign-in failed:", error);
+          resetRecaptcha();
+        }
+      } finally {
+        sendButton.disabled = false;
+      }
+    });
+
+    document.querySelector("#verifyCodeButton").addEventListener("click", async () => {
+      const code = document.querySelector("#smsCode").value.trim();
+      const verifyButton = document.querySelector("#verifyCodeButton");
+      if (!/^\d{6}$/.test(code)) {
+        showAuthMessage("SMS kodini 6 ta raqam bilan kiriting.", true);
+        return;
+      }
+
+      verifyButton.disabled = true;
+      showAuthMessage("Raqam tasdiqlanmoqda...");
+      try {
+        await confirmationResult.confirm(code);
+        confirmationResult = null;
+        resetRecaptcha();
+        showAuthMessage("Kirish muvaffaqiyatli.");
+      } catch (error) {
+        showAuthMessage(authErrorText(error), true);
+        console.error("SMS verification failed:", error);
+      } finally {
+        verifyButton.disabled = false;
+      }
+    });
+
+    document.querySelector("#changePhoneButton").addEventListener("click", () => {
+      confirmationResult = null;
+      document.querySelector("#smsCode").value = "";
+      document.querySelector("#codeStep").hidden = true;
+      document.querySelector("#phoneStep").hidden = false;
+      document.querySelectorAll("[data-auth-mode]").forEach(button => {
+        button.disabled = false;
+      });
+      resetRecaptcha();
+      showAuthMessage("");
+    });
+
+    authSdk.onAuthStateChanged(auth, async user => {
+      if (!user) {
+        stopExpenseListener?.();
+        stopProfileListener?.();
+        stopExpenseListener = null;
+        stopProfileListener = null;
+        resetRecaptcha();
+        currentUser = null;
+        expenses = [];
+        profile = { ...defaultProfile };
+        settings = { ...defaultSettings };
+        confirmationResult = null;
+        currentPhoneNumber = "";
+        pendingRegistrationName = "";
+        document.querySelector("#phoneStep").hidden = false;
+        document.querySelector("#codeStep").hidden = true;
+        document.querySelector("#smsCode").value = "";
+        document.querySelectorAll("[data-auth-mode]").forEach(button => {
+          button.disabled = false;
+        });
+        mainApp.hidden = true;
+        bottomNav.hidden = true;
+        authGate.hidden = false;
+        return;
+      }
+
+      try {
+        await loadCloudAccount(user);
+        pendingRegistrationName = "";
+        document.querySelector("#accountPhone").textContent =
+          user.phoneNumber || currentPhoneNumber || "Telefon tasdiqlangan";
+      } catch (error) {
+        showAuthMessage(
+          "Akkaunt ochildi, ammo bulut bazasiga ulanib bo‘lmadi. Firestore Database va firestore.rules sozlamalarini tekshiring.",
+          true
+        );
+        console.error("Cloud account initialization failed:", error);
+        await authSdk.signOut(auth);
+      }
     });
 
     let installPrompt = null;
@@ -813,7 +1277,14 @@
       });
     }
 
-    render();
+      } catch (error) {
+        firebaseSetup.hidden = false;
+        firebaseSetup.textContent =
+          "Firebase xizmatiga ulanib bo‘lmadi. Internet ulanishi va loyiha sozlamalarini tekshiring.";
+        authFlow.hidden = true;
+        console.error("Firebase initialization failed:", error);
+      }
+    }
   </script>
 </body>
 </html>
