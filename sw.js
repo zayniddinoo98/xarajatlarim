@@ -1,4 +1,4 @@
-const CACHE = "xarajatlar-v6";
+const CACHE = "xarajatlar-v7";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./firebase-config.js"];
 
 self.addEventListener("install", event => {
