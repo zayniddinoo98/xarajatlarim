@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Xarajatlar">
+  <title>Xarajatlarim</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <style>
+    :root {
+      --bg: #f8f9fb;
+      --card: #ffffff;
+      --text: #17273a;
+      --muted: #9aa7b6;
+      --primary: #2f66e8;
+      --danger: #ef4444;
+      --border: #edf0f4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .app {
+      width: min(100%, 520px);
+      margin: 0 auto;
+      padding: 18px 16px calc(104px + env(safe-area-inset-bottom));
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    h1 {
+      margin: 4px 0 16px;
+      font-size: 25px;
+      line-height: 1.08;
+      letter-spacing: -0.5px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid #edf0f3;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 7px 18px rgba(35, 55, 90, 0.06);
+    }
+    .total-card {
+      height: 112px;
+      display: flex;
+      align-items: center;
+      background: linear-gradient(110deg, #2761e7 0%, #5a56ec 58%, #9052ed 100%);
+      color: white;
+      border: 0;
+      border-radius: 26px;
+      padding: 16px 22px;
+      margin-bottom: 24px;
+      box-shadow: none;
+    }
+    .total-label { font-size: 16px; opacity: 0.88; }
+    .total { margin-top: 6px; font-size: 40px; line-height: 1; font-weight: 800; }
+    label {
+      display: block;
+      margin: 12px 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .card label:first-child { margin-top: 0; }
+    input, select, button {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 12px;
+      font: inherit;
+    }
+    input, select {
+      border: 1px solid #edf0f3;
+      background: #fbfcfe;
+      padding: 0 12px;
+      color: var(--text);
+      font-size: 18px;
+      box-shadow: 0 2px 5px rgba(35, 55, 90, 0.06);
+    }
+    input:focus, select:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.18);
+      border-color: var(--primary);
+    }
+    button {
+      border: 0;
+      margin-top: 14px;
+      background: var(--primary);
+      color: white;
+      font-weight: 800;
+      font-size: 18px;
+      cursor: pointer;
+      border-radius: 14px;
+      box-shadow: 0 4px 8px rgba(35, 55, 90, 0.12);
+    }
+    .month-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 10px;
+    }
+    .month-row input { max-width: 180px; }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      min-height: 44px;
+      margin-top: 0;
+      font-size: 16px;
+    }
+    .summary-row span:first-child { color: var(--muted); }
+    .expense {
+      display: grid;
+      grid-template-columns: 42px 1fr auto 34px;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .expense:last-child { border-bottom: 0; }
+    .icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: #eef4ff;
+      font-size: 19px;
+    }
+    .expense-name { font-weight: 750; }
+    .expense-meta { margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .expense-amount { font-weight: 800; white-space: nowrap; }
+    .delete {
+      width: 34px;
+      min-height: 34px;
+      border-radius: 9px;
+      margin: 0;
+      background: #fff1f2;
+      color: var(--danger);
+    }
+    .empty {
+      padding: 18px 4px 8px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .install-banner {
+      display: none;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 10px;
+      position: sticky;
+      top: 8px;
+      z-index: 10;
+      margin-bottom: 12px;
+      padding: 10px 10px 10px 14px;
+      border: 1px solid #cfe0ff;
+      border-radius: 14px;
+      background: #edf4ff;
+      box-shadow: 0 8px 20px rgba(35, 55, 90, 0.10);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .install-banner button {
+      width: auto;
+      min-height: 38px;
+      margin: 0;
+      padding: 0 14px;
+      background: #2563eb;
+      font-size: 13px;
+    }
+    .search-input { margin: 12px 0 4px; }
+    .account-profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .account-avatar {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border-radius: 50%;
+      background: #edf2ff;
+      color: var(--primary);
+      font-size: 21px;
+      font-weight: 800;
+    }
+    .account-note { color: var(--muted); font-size: 14px; margin-top: 3px; }
+    .bottom-nav {
+      position: fixed;
+      z-index: 20;
+      right: 0;
+      bottom: calc(8px + env(safe-area-inset-bottom));
+      left: 0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      width: min(calc(100% - 16px), 504px);
+      min-height: 68px;
+      margin: 0 auto;
+      padding: 5px 8px;
+      border: 1px solid rgba(226, 230, 238, 0.9);
+      border-radius: 32px;
+      background: rgba(255, 255, 255, 0.97);
+      box-shadow: 0 -7px 24px rgba(27, 39, 61, 0.10);
+      backdrop-filter: blur(12px);
+    }
+    .nav-item {
+      display: grid;
+      min-height: 56px;
+      place-items: center;
+      margin: 0;
+      padding: 0;
+      border-radius: 20px;
+      background: transparent;
+      color: #141414;
+      box-shadow: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .nav-item svg { width: 27px; height: 27px; }
+    .nav-item.active { background: #f0f1f4; }
+    .nav-item.active svg { color: var(--primary); }
+    .nav-item:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="screen active" id="homeScreen">
+      <div class="install-banner" id="installBanner">
+        <span>Sahifani ilova kabi qo‘shing</span>
+        <button id="installButton" type="button">O‘rnatish</button>
+      </div>
+      <h1>Xarajatlarim</h1>
+      <section class="card total-card">
+        <div class="month-row">
+          <div>
+            <div class="total-label">Tanlangan oy xarajati</div>
+            <div class="total" id="monthTotal">0 so'm</div>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <label for="month">Oy</label>
+        <input id="month" type="month">
+      </section>
+    </section>
+
+    <section class="screen" id="addScreen">
+      <h1>Xarajat qo‘shish</h1>
+      <section class="card" id="expenseForm">
+        <label for="date">Sana</label>
+        <input id="date" type="date">
+
+        <label for="name">Sarflangan narsa</label>
+        <input id="name" type="text" placeholder="Masalan: Ovqat">
+
+        <label for="category">Toifasi</label>
+        <select id="category">
+          <option value="Ovqat">🍔 Ovqat</option>
+          <option value="Transport">🚕 Transport</option>
+          <option value="Uy">🏠 Uy</option>
+          <option value="Sog'liq">💊 Sog'liq</option>
+          <option value="O'qish">📚 O'qish</option>
+          <option value="Ko'ngilochar">🎮 Ko'ngilochar</option>
+          <option value="Boshqa">🛒 Boshqa</option>
+        </select>
+
+        <label for="amount">Summa (so'm)</label>
+        <input id="amount" type="number" inputmode="decimal" min="1" step="1" placeholder="0">
+
+        <button id="addButton" type="button">Xarajat qo'shish</button>
+      </section>
+    </section>
+
+    <section class="screen" id="reportScreen">
+      <h1>Hisobot</h1>
+      <section class="card" id="reportSection">
+        <h2 style="margin:0 0 8px; font-size:17px">Toifalar bo'yicha</h2>
+        <div id="categorySummary"></div>
+      </section>
+      <section class="card">
+        <h2 style="margin:0; font-size:17px">Xarajatlar ro'yxati</h2>
+        <div id="expenseList"></div>
+      </section>
+    </section>
+
+    <section class="screen" id="searchScreen">
+      <h1>Qidirish</h1>
+      <section class="card">
+        <label for="searchInput">Xarajatni qidiring</label>
+        <input class="search-input" id="searchInput" type="search" placeholder="Nomi yoki toifasi">
+      </section>
+      <section class="card">
+        <h2 style="margin:0; font-size:17px">Natijalar</h2>
+        <div id="searchResults"></div>
+      </section>
+    </section>
+
+    <section class="screen" id="accountScreen">
+      <h1>Akkaunt</h1>
+      <section class="card" id="accountSection">
+        <div class="account-profile">
+          <div class="account-avatar" aria-hidden="true">X</div>
+          <div>
+            <strong>Shaxsiy hisob</strong>
+            <div class="account-note">Ma’lumotlar faqat shu qurilmada saqlanadi</div>
+          </div>
+        </div>
+        <div class="summary-row">
+          <span>Jami kiritilgan xarajatlar</span>
+          <strong id="accountTotal">0 so'm</strong>
+        </div>
+        <div class="summary-row">
+          <span>Xarajatlar soni</span>
+          <strong id="accountCount">0</strong>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Asosiy navigatsiya">
+    <button class="nav-item active" type="button" data-nav="home" aria-label="Bosh sahifa" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 2.8 10.4a1 1 0 0 0 .6 1.8H5v7a2 2 0 0 0 2 2h3.2v-6.1a1.8 1.8 0 0 1 3.6 0v6.1H17a2 2 0 0 0 2-2v-7h1.6a1 1 0 0 0 .6-1.8L12 3Z"/></svg>
+    </button>
+    <button class="nav-item" type="button" data-nav="report" aria-label="Hisobot">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 16v-3m4 3V8m4 8v-5"/></svg>
+    </button>
+    <button class="nav-item" type="button" data-nav="add" aria-label="Xarajat qo‘shish">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></svg>
+    </button>
+    <button class="nav-item" type="button" data-nav="search" aria-label="Qidirish">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+    </button>
+    <button class="nav-item" type="button" data-nav="account" aria-label="Akkaunt">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+    </button>
+  </nav>
+
+  <script>
+    const icons = {
+      "Ovqat": "🍔",
+      "Transport": "🚕",
+      "Uy": "🏠",
+      "Sog'liq": "💊",
+      "O'qish": "📚",
+      "Ko'ngilochar": "🎮",
+      "Boshqa": "🛒"
+    };
+
+    const monthInput = document.querySelector("#month");
+    const dateInput = document.querySelector("#date");
+    const nameInput = document.querySelector("#name");
+    const categoryInput = document.querySelector("#category");
+    const amountInput = document.querySelector("#amount");
+    const searchInput = document.querySelector("#searchInput");
+
+    const now = new Date();
+    const localDate = now.toISOString().slice(0, 10);
+    monthInput.value = localDate.slice(0, 7);
+    dateInput.value = localDate;
+
+    let expenses = [];
+    try {
+      expenses = JSON.parse(localStorage.getItem("xarajatlar")) || [];
+    } catch {
+      expenses = [];
+    }
+
+    function formatMoney(value) {
+      return new Intl.NumberFormat("uz-UZ").format(value) + " so'm";
+    }
+
+    function save() {
+      localStorage.setItem("xarajatlar", JSON.stringify(expenses));
+    }
+
+    function renderExpenseItems(items) {
+      return items.length
+        ? items.map(item => `
+            <div class="expense">
+              <div class="icon">${icons[item.category] || "🛒"}</div>
+              <div>
+                <div class="expense-name">${escapeHtml(item.name)}</div>
+                <div class="expense-meta">${item.date} · ${item.category}</div>
+              </div>
+              <div class="expense-amount">${formatMoney(item.amount)}</div>
+              <button class="delete" type="button" onclick="removeExpense('${item.id}')" aria-label="O'chirish">×</button>
+            </div>
+          `).join("")
+        : '<div class="empty">Xarajat topilmadi</div>';
+    }
+
+    function render() {
+      const selectedMonth = monthInput.value;
+      const filtered = expenses
+        .filter(item => item.date.startsWith(selectedMonth))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const total = filtered.reduce((sum, item) => sum + item.amount, 0);
+      document.querySelector("#monthTotal").textContent = formatMoney(total);
+
+      const byCategory = {};
+      filtered.forEach(item => {
+        byCategory[item.category] = (byCategory[item.category] || 0) + item.amount;
+      });
+      const summary = document.querySelector("#categorySummary");
+      summary.innerHTML = Object.keys(byCategory).length
+        ? Object.entries(byCategory)
+            .sort((a, b) => b[1] - a[1])
+            .map(([category, amount]) => `
+              <div class="summary-row">
+                <span>${icons[category] || "🛒"} ${category}</span>
+                <strong>${formatMoney(amount)}</strong>
+              </div>
+            `).join("")
+        : '<div class="empty">Bu oy uchun xarajat yo‘q</div>';
+
+      document.querySelector("#expenseList").innerHTML = renderExpenseItems(filtered);
+      const query = searchInput.value.trim().toLocaleLowerCase();
+      const searchMatches = expenses
+        .filter(item =>
+          item.name.toLocaleLowerCase().includes(query) ||
+          item.category.toLocaleLowerCase().includes(query)
+        )
+        .sort((a, b) => b.date.localeCompare(a.date));
+      document.querySelector("#searchResults").innerHTML = renderExpenseItems(searchMatches);
+
+      document.querySelector("#accountTotal").textContent =
+        formatMoney(expenses.reduce((sum, item) => sum + item.amount, 0));
+      document.querySelector("#accountCount").textContent =
+        new Intl.NumberFormat("uz-UZ").format(expenses.length);
+    }
+
+    function escapeHtml(value) {
+      const element = document.createElement("div");
+      element.textContent = value;
+      return element.innerHTML;
+    }
+
+    function addExpense() {
+      const name = nameInput.value.trim();
+      const amount = Number(amountInput.value);
+      const date = dateInput.value;
+
+      if (!name) {
+        alert("Sarflangan narsani kiriting");
+        nameInput.focus();
+        return;
+      }
+      if (!date) {
+        alert("Sanani tanlang");
+        return;
+      }
+      if (!Number.isFinite(amount) || amount <= 0) {
+        alert("To'g'ri summani kiriting");
+        amountInput.focus();
+        return;
+      }
+
+      expenses.push({
+        id: globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : String(Date.now()),
+        name,
+        amount,
+        date,
+        category: categoryInput.value
+      });
+      save();
+      monthInput.value = date.slice(0, 7);
+      nameInput.value = "";
+      amountInput.value = "";
+      render();
+    }
+
+    window.removeExpense = function(id) {
+      expenses = expenses.filter(item => item.id !== id);
+      save();
+      render();
+    };
+
+    document.querySelector("#addButton").addEventListener("click", addExpense);
+    monthInput.addEventListener("change", render);
+    searchInput.addEventListener("input", render);
+
+    document.querySelectorAll(".nav-item").forEach(button => {
+      button.addEventListener("click", () => {
+        const destination = button.dataset.nav;
+        document.querySelectorAll(".nav-item").forEach(item => {
+          item.classList.toggle("active", item === button);
+          if (item === button) item.setAttribute("aria-current", "page");
+          else item.removeAttribute("aria-current");
+        });
+
+        const screen = document.querySelector(`#${destination}Screen`);
+        document.querySelectorAll(".screen").forEach(item => {
+          item.classList.toggle("active", item === screen);
+        });
+        window.scrollTo({ top: 0, behavior: "auto" });
+
+        if (destination === "add") {
+          nameInput.focus({ preventScroll: true });
+        } else if (destination === "search") {
+          searchInput.focus({ preventScroll: true });
+        }
+      });
+    });
+
+    let installPrompt = null;
+    const installBanner = document.querySelector("#installBanner");
+    const installButton = document.querySelector("#installButton");
+
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      installPrompt = event;
+      if (!window.matchMedia("(display-mode: standalone)").matches) {
+        installBanner.style.display = "grid";
+      }
+    });
+
+    installButton.addEventListener("click", async () => {
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+      installBanner.style.display = "none";
+    });
+
+    window.addEventListener("appinstalled", () => {
+      installPrompt = null;
+      installBanner.style.display = "none";
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
