@@ -1109,10 +1109,19 @@
 
     function resetRecaptcha() {
       if (recaptchaVerifier) {
-        recaptchaVerifier.clear();
+        try {
+          recaptchaVerifier.clear();
+        } catch (error) {
+          console.warn("Could not clear reCAPTCHA verifier:", error);
+        }
         recaptchaVerifier = null;
       }
-      document.querySelector("#recaptcha-container").replaceChildren();
+      const oldContainer = document.querySelector("#recaptcha-container");
+      if (oldContainer) {
+        const newContainer = document.createElement("div");
+        newContainer.id = "recaptcha-container";
+        oldContainer.replaceWith(newContainer);
+      }
     }
 
     function getUzbekPhoneNumber() {
@@ -1163,8 +1172,8 @@
         showAuthMessage(error.code ? authErrorText(error) : error.message, true);
         if (error.code) {
           console.error("SMS sign-in failed:", error);
-          resetRecaptcha();
         }
+        resetRecaptcha();
       } finally {
         sendButton.disabled = false;
       }
